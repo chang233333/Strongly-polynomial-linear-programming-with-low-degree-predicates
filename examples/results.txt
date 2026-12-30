@@ -1,0 +1,22 @@
+$ python certificates.py
+1 optimal (3/7) (2, 0)
+2 optimal (1) (1/2, 1/2)
+3 optimal (0, 0) (1, 1)
+4 infeasible (1, 1)
+5 infeasible (1)
+6 unbounded (2) (5)
+7 unbounded (0, 3) (1, 2)
+
+$ python shortcuts.py
+{'grid_equalities': 40166, 'jumpA': 5585, 'jumpB': 3464, 'matrices': 1860, 'new_reverse': 2294, 'off_grid': 1680, 'pairs': 41846, 'raw_minors': 7252}
+
+$ python predicates.py
+sigma +1    grid index -1
+sigma -1    grid index 0
+144 determinants checked, including 26 singular cases
+
+$ python graded.py
+{'held_after_drop': 3, 'implications': 1068, 'older_scale': 727, 'resets': 558, 'threshold_equalities': 268}
+
+$ python market.py
+{'augmentations': 3516, 'feedbacks': 3194, 'markets': 240, 'one_anchor_paths': 1981, 'reverse_uses': 1054, 'ties': 531, 'unreachable': 117}

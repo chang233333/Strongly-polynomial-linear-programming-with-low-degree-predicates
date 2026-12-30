@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying manuscript when using these results or examples."
+type: software
+title: "Strongly polynomial linear programming with low-degree predicates"
+authors:
+  - family-names: Chang
+    given-names: Shuming
+    email: changsm@buaa.edu.cn
+keywords:
+  - linear programming
+  - strongly polynomial algorithms
+  - algebraic decision trees
+  - predicate degree
+  - matrix minors
+  - exact arithmetic
+  - Lean 4
+preferred-citation:
+  type: unpublished
+  authors:
+    - family-names: Chang
+      given-names: Shuming
+      email: changsm@buaa.edu.cn
+  title: "Strongly polynomial linear programming with low-degree predicates"
+  year: 2026
+  notes: "Research manuscript"

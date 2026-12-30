@@ -1,0 +1,1602 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,textwidth=6.12in,textheight=8.91in,centering,headheight=14pt,headsep=18pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,xcolor,fancyhdr,enumitem}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\definecolor{ink}{RGB}{24,62,91}
+\definecolor{teal}{RGB}{0,99,102}
+\usepackage[colorlinks,allcolors=teal]{hyperref}
+\hypersetup{pdftitle={Strongly polynomial linear programming with low-degree predicates},
+ pdfauthor={Shuming Chang},pdfkeywords={linear programming, strong polynomiality, algebraic decision trees, predicate degree, matrix minors, support identification}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}Shuming Chang}
+\fancyhead[R]{\small\color{ink}Linear programming with low-degree predicates}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Tr}{\mathsf T}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\dd}{\mathcal D}
+\newcommand{\U}{\mathcal U}
+\newcommand{\Sc}{\mathcal S}
+\newcommand{\A}{\mathsf A}
+\newcommand{\B}{\mathsf B}
+\newcommand{\Exp}{\mathbb E}
+\newcommand{\pr}[1]{\par\medskip\noindent\textbf{#1.}\enspace}
+\setlength{\emergencystretch}{1.8em}
+\setlist{leftmargin=*,itemsep=3pt,topsep=5pt}
+\linespread{1.035}
+\raggedbottom
+\clubpenalty=7000
+\widowpenalty=7000
+\title{\vspace{-1.65em}\LARGE Strongly polynomial linear programming\\[3pt] with low-degree predicates}
+\author{Shuming Chang\\[-1pt]\small\href{mailto:changsm@buaa.edu.cn}{\texttt{changsm@buaa.edu.cn}}}
+\date{\vspace{-1.65em}}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a deterministic strongly polynomial algorithm for linear
+programming with $m$ constraints and $p$ variables. Put $d=m+p+2$.
+For any fixed $\eps>0$, each sign test has degree $O_\eps(d^{4+\eps})$
+in the original real coefficients. The algorithm returns
+exact primal and dual optima or a certificate of infeasibility or
+unboundedness. It decides which coordinates can be positive in a
+nonnegative vector of a given subspace. An incorrect sign at a trial
+price gives an alternating path. We shorten the path until two minors
+of the input matrix determine an admissible price difference. A hierarchy
+of tables retains sums of these differences at the prices actually
+tested. For each witness the relevant bids change only polynomially
+often, regardless of coefficient magnitudes.
+\end{abstract}
+
+\noindent\textbf{Keywords.} Strongly polynomial algorithms, linear programming,
+algebraic decision trees, predicate degree, matrix minors, support identification.
+
+\section{Introduction}
+
+One can determine the sign of $y-x^{2^k}$ with $k$ squarings and one comparison.
+Its degree as a test on $(x,y)$ is $2^k$. The distinction arises in the
+strongly polynomial algorithm for linear programming of OpenAI~\cite{OAI}.
+Its compression step compares products of powers of minors. Some exponents
+have short binary descriptions but exponential values. The final section
+of~\cite{OAI} asks whether one can keep the degree polynomial throughout
+a strongly polynomial algorithm.
+
+Consider the explicit problem
+\begin{equation}\label{lp}
+ \max\{c^\Tr z:Az\le b,\ z\in\R^p\},\qquad A\in\R^{m\times p},
+ \qquad d=m+p+2 .
+\end{equation}
+\begin{theorem}\label{main}
+For each fixed $\eps>0$ there is a deterministic algorithm for~\eqref{lp}
+using $d^{O_\eps(1)}$ arithmetic operations, comparisons and bit operations
+on control data. Every predicate has degree $O_\eps(d^{4+\eps})$.
+The algorithm returns one of the following.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item A strictly complementary primal--dual optimum.
+\item A multiplier $y\ge0$ with $A^\Tr y=0$ and $b^\Tr y<0$.
+\item A feasible point and a vector $r$ with $Ar\le0$ and $c^\Tr r\ge1$.
+\end{enumerate}
+On rational data every intermediate number has bit length polynomial in
+the input length. When each coefficient is supplied as an unreduced pair of
+integers with positive denominator, the predicate degree in the integer
+entries is $O_\eps(d^{5+\eps})$.
+\end{theorem}
+
+\newpage
+\pr{Model}
+Fix the outcomes of all earlier tests. A predicate has degree at most $D$
+if its three outcomes agree, on that branch, with the sign of a polynomial
+of total degree at most $D$ in the original data. Repeated occurrences of
+an entry refer to the same variable. The branch fixes the polynomial before
+the next comparison is made.
+
+We count each exact field operation and each sign test as one step. Integer indices, loops
+and computations on internally generated bit strings are charged by their
+bit cost. The algorithm uses no representation of an input real other than
+its value. In particular, a logarithm in the proof describes a comparison
+of positive products. All logarithms are to base two except $\ln$.
+
+\pr{Where the degree enters}
+A useful way to express LP feasibility is to ask whether a nonnegative
+vector in a subspace can be positive at a designated coordinate.
+The alternative is a nonnegative vector in the orthogonal space positive
+at that coordinate~\cite{Tuc}. A search over diagonal scalings can elicit
+the correct answer at the largest scaled coordinates of such a vector.
+The pricing method of~\cite{OAI} organizes these answers by a recursive
+market. Its compression method assigns short numerical representatives
+to logarithmic magnitudes of minors, with consistency conditions extending
+to unqueried minors.
+
+We use the price search with a different quantity passed between levels.
+Suppose $v\ge0$ is a witness for one side and put $a_i=\log v_i$ on its
+positive support. If a trial price $X$ gives the wrong sign at $i$, our
+query exhibits a list containing an endpoint $c_{ij}$ for which
+\begin{equation}\label{target}
+             a_i-a_j+1<c_{ij}<X_i-X_j .
+\end{equation}
+The algorithm knows neither the support nor which $j$ works. It stores
+all the endpoints. The proof fixes an arbitrary witness after the run.
+The same list must serve every such choice.
+
+Two features of~\eqref{target} make a low-degree search possible.
+First, its open interval allows us to replace a whole path by a ratio
+of two original minors and a shift on a quarter-integer grid.
+Second, a path of bids needs to imply a direct bid only at a price
+difference used in the run. At the end of a round we retain the largest
+eligible sum below each of a finite set of thresholds. The thresholds
+themselves never enter the tables. This distinction prevents the price
+expressions of earlier rounds from accumulating. Within a round,
+cancellation along a residual path lets a new price inherit at most one
+earlier price.
+
+\pr{Related work}
+Tardos~\cite{Tar} separated the role of the constraint matrix from that
+of the objective and right hand side. The algorithms of Vavasis and
+Ye~\cite{VY} and Dadush, Huiberts, Natura and V\'egh~\cite{DHNV}
+quantify the dependence on the geometry of the matrix. Ratios of coordinates
+on circuits and their behavior under diagonal rescaling are central to
+this theory~\cite{ENV}. Rescaling also permits a direct search for supports
+in conic feasibility~\cite{DVZ}. Here the ratios on a witness appear in
+the analysis, while the search compares minors of the input.
+
+We use the expert market, recursive investment and median argument
+of~\cite[Section 6]{OAI}. The investment analysis is related to weighted
+majority~\cite{LW} and multiplicative weights~\cite{AHK}.
+Hajiaghayi and Mittal~\cite{HM} and Li, Tang and Fang~\cite{LTF}
+give explicit bounds on the number of operations in strongly polynomial
+LP algorithms. Our quantitative bound concerns the degree of each
+individual sign test. In Theorem~\ref{main} the constants in the market
+construction, and hence the exponent in the work bound, depend on $\eps$.
+
+\newpage
+\pr{Outline of the algorithm}
+A support query fixes a matrix and asks which coordinates can be
+positive. A price query fixes a diagonal scaling of the projected kernel
+and supplies evidence for the support query. The tables persist across rounds of one support query and are reset when the matrix changes.
+\begin{center}
+\begin{minipage}{.965\linewidth}
+\small
+\hrule\medskip
+\textbf{LP recovery} \hfill Section~\ref{sec:recovery}\\
+Run a zero scan for the given objective, and a second with zero
+objective if needed. Test every tentative zero by a fresh support query.
+\par\smallskip
+\hspace*{1.2em}\begin{minipage}{.94\linewidth}
+\textbf{Support query} \hfill Sections~\ref{sec:tables}--\ref{sec:vote}\\
+Initialize tables and balances. Repeat for $T$ rounds.
+\par\smallskip
+\hspace*{1.2em}\begin{minipage}{.94\linewidth}
+\textbf{Root proposal and descendants} \hfill Section~\ref{sec:tree}\\
+Freeze all menus. At each proposal clear a market, obtain the child
+return and query its price. Use the sign for feedback, and save
+the endpoints for the end of the round.
+\par\smallskip
+\hspace*{1.2em}\begin{minipage}{.94\linewidth}
+\textbf{Price query} \hfill Section~\ref{sec:query}\\
+Round the scaled basis for the sign test. Use the exact matrix
+for the two matching minors and the strict grid comparison.
+\end{minipage}
+\end{minipage}
+\par\smallskip
+Update the tables and mix the balances. After the last round,
+vote separately at each coordinate.
+\end{minipage}
+\par\smallskip
+Recover the certificate from original minors. \hfill Sections~\ref{sec:recovery}, \ref{sec:cost}
+\medskip\hrule
+\end{minipage}
+\end{center}
+
+\section{From support to certificates}\label{sec:recovery}
+
+Let $E$ be a real matrix with columns partitioned into $I$ and $U$.
+Write $N=|I|$ and define
+\[
+ V_+=\{v:\ \exists w,\ E_Iv+E_Uw=0\},\qquad V_-=V_+^\perp .
+\]
+Only the coordinates in $I$ carry sign constraints. We call $w$ auxiliary.
+A \emph{support query} on $E$ asks, for each $i\in I$, for the sign
+$h\in\{+1,-1\}$ such that some $v\in V_h$ satisfies $v\ge0$ and $v_i>0$.
+There is exactly one such sign. Orthogonality proves uniqueness, and the
+alternative for $v\in V_+$, $v\ge e_i$ proves existence. Below $n\ge2$
+bounds the row and column counts of $E$, including any rows used to set
+coordinates to zero.
+
+\begin{proposition}\label{recover}
+Problem~\eqref{lp} reduces to at most $2(3m+p+4)$ support queries with
+$n=8m+2p+12$. Their matrices have entries in $\{0,\pm1\}$ or signed
+copies of entries of $A,b,c$. The other operations are polynomially many
+minor evaluations, sign tests and quotients of minors of order at most $n$.
+\end{proposition}
+\begin{proof}
+First suppose that an output positive at $i$ is known to be feasible
+on the positive side. Go through every output and auxiliary coordinate,
+tentatively setting it to zero by a unit row. Retain the row precisely
+when $i$ still has sign $+1$. A rejected zero remains impossible under
+further restrictions. Normalize the final witness by $v_i=1$.
+
+The final equations, including the normalization, have a unique solution.
+Indeed, consider a nonzero homogeneous direction with zero $i$th coordinate.
+If some output changes, orient the direction and move until the first
+decreasing output reaches zero. All unfixed outputs were strictly positive,
+so this produces a feasible additional zero. If only auxiliaries change,
+one can set a changing auxiliary to zero directly. Both conclusions
+contradict the scan. Select independent rows and apply Cramer's rule.
+All solution coordinates have the same denominator.
+
+For the LP, use the skew-symmetric embedding
+\begin{equation}\label{skew}
+ K=\begin{pmatrix}
+ 0&-b^\Tr&c^\Tr\\ b&0&-A\\ -c&A^\Tr&0
+ \end{pmatrix},\qquad
+ K\binom{u}{z}=\binom{v}{0},\qquad
+ u=(\tau,y),\quad v=(\kappa,s).
+\end{equation}
+The outputs are $u,v\ge0$ and $z$ is free. The projected subspace has
+orthogonal complement obtained by interchanging $u$ and $v$.
+Indeed, a row multiplier $w$ gives the output
+$((K^\Tr w)_u,-w_u)$ when $(K^\Tr w)_z=0$. Substituting $-w$
+in~\eqref{skew} gives exactly the swapped vector.
+Thus for each pair a nonnegative witness exists with $u_i+v_i>0$.
+Scale one such witness per pair and add them. The resulting witness
+satisfies $u_i+v_i\ge1$ for all $i$. Skew symmetry gives
+$u^\Tr v=0$, so every pair has exactly one positive coordinate.
+This is the strict complementarity construction for the
+homogeneous alternative~\cite{GT,Tuc}.
+
+Add nonnegative outputs $\delta_0$ and $l_i$ with
+$u_i+v_i=\delta_0+l_i$. The preceding existence argument lets us run
+the zero scan with target $\delta_0$ and normalize $\delta_0=1$.
+It uses $3m+4$ outputs and $p$ auxiliaries. The recovered vector satisfies
+\[
+ Az+s=b\tau,\qquad A^\Tr y=c\tau,\qquad
+ c^\Tr z-b^\Tr y=\kappa,\qquad \tau\kappa=0 .
+\]
+If $\tau>0$, return $(z/\tau,y/\tau)$. Feasibility and equal values give
+optimality, and $y_i+s_i\ge1$ gives strict complementarity.
+Otherwise $\kappa\ge1$. Repeat the scan with objective zero, using primes
+for the second solution. If $\tau'=0$, then $y'$ is a Farkas multiplier~\cite{Far}
+with $b^\Tr y'\le-1$. If $\tau'>0$, then $z'/\tau'$ is feasible.
+It implies $b^\Tr y\ge0$ since $A^\Tr y=0$ and $y\ge0$.
+Consequently $Az\le0$ and $c^\Tr z\ge1$, so $z$ is the required ray.
+
+The two systems have the stated sizes even with a separate zero row
+for every test position. Each uses the original coefficients. A quotient
+by $\tau$ or $\tau'$ cancels the common solution denominator.
+To find a maximal nonsingular minor, start with the empty minor and
+try every one-row, one-column extension. When none succeeds the Schur
+complement vanishes, certifying the rank.
+\end{proof}
+
+\section{An endpoint from two minors}\label{sec:query}
+
+A support query will use many \emph{price queries}. A price query takes
+$x\in\R^I$, returns signs $\zeta_i\in\{\pm1\}$ and supplies a partial table
+of numbers $c^h_{ij}$ for each side $h$. Write $X=h x$ when analyzing side $h$.
+
+\begin{lemma}[Endpoint lemma]\label{endpoint}
+For a fixed price the two tables and the signs can be chosen before
+the witness. For every $h$, every $v\ge0$ in $V_h$ and every $i$ with
+$v_i>0$ and $\zeta_i=-h$, there is a $j\ne i$ with $v_j>0$ for which
+\[
+  \log(v_i/v_j)+1<c^h_{ij}<X_i-X_j.
+\]
+Each stored number has the form
+\begin{equation}\label{minorform}
+       \log\left|\frac{\det W_1}{\det W_2}\right|+\frac{b_0}{4},
+       \qquad b_0\in\Z,\quad |b_0|=O(n^4),
+\end{equation}
+where $W_1,W_2$ are nonsingular submatrices of $E$ of the same order.
+The construction uses polynomially many comparisons. Each involves
+$O(n)$ unscaled minor ratios and short constants, and at most a constant
+number of price coordinates.
+\end{lemma}
+
+\subsection{A common basis for the two sides}\label{sec:basis}
+
+Scale coordinate $i$ of $V_+$ by $2^{-x_i}$, and of $V_-$ by $2^{x_i}$.
+Choose a row basis of $V_+$ and eliminate in fixed row order in the
+scaled matrix. Use a largest remaining entry in absolute value as the
+pivot of each row, breaking ties by index. Let $P$ be the pivot columns
+and $T$ the other columns. Write the unscaled basis in these coordinates
+as $[I_P,C]$. The scaled spaces have row bases
+\begin{equation}\label{common}
+     [I_P,D_x],\qquad [-D_x^\Tr,I_T],\qquad
+     (D_x)_{pt}=C_{pt}2^{x_p-x_t}.
+\end{equation}
+Each pivot row immediately after normalization has all entries bounded
+by one in modulus. Clearing later pivot columns from bottom to top,
+each row bound is at most one plus the sum of the later bounds.
+Hence $|(D_x)_{pt}|\le 2^n$.
+
+\pr{Computing minors directly}
+Choose independent rows $R$ spanning the rows of $E$ and a basis $U_0$
+of the auxiliary columns. Dropping other auxiliary columns preserves
+the projected kernel. The matrix
+\[
+               W=[E_{R,T}\ \ E_{R,U_0}]
+\]
+is square and nonsingular. A dependence gives a kernel vector zero on
+$P$, hence zero on the entire output since projection onto $P$ is
+an isomorphism on $V_+$. Independence of $U_0$ then gives zero on
+the auxiliaries. Each remaining column lies in the span since arbitrary
+values on $P$ extend to a solution. In particular
+\[
+              C^\Tr=-(W^{-1}E_{R,P})_{T,*}.
+\]
+For an equal-size choice of $S\subseteq T$ and $J'\subseteq P$, replace
+columns $S$ of $W$ by the columns $E_{R,J'}$ to obtain $W'$.
+Expansion of $W^{-1}W'$ along its unchanged unit columns gives
+\begin{equation}\label{replace}
+          |\det C_{J',S}|=|\det W'/\det W|.
+\end{equation}
+The sign is fixed by the orders and the minus sign in $C^\Tr$.
+The empty minor uses $W'=W$.
+
+To implement the pivot choices themselves, first extend $U_0$ to
+an arbitrary column basis. This gives an initial row representation
+$B$ with identity columns as above. Every square minor of $B$ is zero
+or, by expansion along the identity columns, a signed ratio as
+in~\eqref{replace} for this initial basis. At row $i$, with earlier pivot
+list $P'$, the residual entries are proportional to
+$\det B_{1:i,(P',j)}\,2^{-x_j}$ with a common nonzero factor.
+This follows by eliminating the preceding pivots in the bordered minor.
+Compare these expressions, then use the final $W$ to evaluate~\eqref{common}.
+This procedure also covers an empty pivot set or an empty $T$.
+
+\subsection{What an incorrect sign implies}\label{sec:box}
+
+Set $P_0=10000n^2$, $\tau_0=2^{-P_0}$ and $\eta_0=2^{-1000(n+1)^2}$.
+Round each entry of $D_x$ toward zero to a multiple of $\tau_0$, obtaining
+$\widehat D$. Bisection in $[0,2^n]$ takes $O(n^2)$ tests per absolute
+value. In particular $n\tau_0\le\eta_0\le1/12$. Report $\zeta_i=+1$ exactly when the row space of $[I_P,\widehat D]$
+contains a vector $w$ with
+\begin{equation}\label{box}
+                 -\eta_0\le w_j\le 2\quad(j\in I),\qquad w_i\ge1/4 .
+\end{equation}
+This is rational feasibility on polynomially many bits, for which the
+ellipsoid method suffices~\cite{Kh,GLS}.
+
+Allow a change from $x$ to $x+y$ when each nonzero entry satisfies
+\[
+ y_p-y_t
+ \begin{cases}
+ =0,& |(D_x)_{pt}|\ge\tau_0,\\
+ \le \log(\tau_0/|(D_x)_{pt}|),& |(D_x)_{pt}|<\tau_0 .
+ \end{cases}
+\]
+At any allowed price the two true matrices in~\eqref{common} remain
+within $\tau_0$ entrywise of the same two approximate matrices.
+Normalize a nonzero scaled nonnegative witness to have maximum one.
+Its row coefficients are its values on the identity columns, so replacing
+the true basis by the approximate one changes each entry by at most
+$\eta_0$. Thus a normalized entry at least $1/3$ gives a vector
+satisfying~\eqref{box} on that side. The two approximate spaces are
+orthogonal. Box witnesses on both sides at $i$ would have inner product
+at least $1/16-2n\eta_0>0$. The reported sign is therefore correct at
+every such entry for every allowed change.
+
+Work on side $h$ and use $Y=hy$. On the negative side swap the
+roles of $P,T$ and replace $C$ by $-C^\Tr$. We keep $p$ for a unit
+column and $t$ for a nonunit column of the side being considered.
+For each nonzero entry put
+\[
+ F_{pt}=2^{-n}C_{pt}2^{X_p-X_t},\qquad
+ u_{pt}=-\log|F_{pt}|\ge0,\qquad T_0=P_0+n.
+\]
+An arc $i\to j$ of length $w$ means $Y_j\le Y_i+w$. The third column
+below encodes all allowed changes. The fourth will let us find a path
+using comparisons in which the price terms cancel.
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Arc & Condition & Constraint length & Search length\\
+\midrule
+$\A:\ t\to p$ & $C_{pt}\ne0$ & $\max\{0,u_{pt}-T_0\}$ & $u_{pt}$\\
+$\B:\ p\to t$ & $C_{pt}\ne0,\ u_{pt}\le T_0$ & $0$ & $T_0-u_{pt}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Write $d_{ij}$ for the shortest constraint distance. Set $Y_j=d_{ij}$
+on all vertices reachable from $i$ and take a common sufficiently large
+value elsewhere. This is feasible, since no arc leaves the reachable
+set. If $v_i>0$ and $\zeta_i=-h$, the scaled entry at $i$ must be less than
+a third of the maximum. Taking the common value large enough to suppress
+unreachable entries yields a reachable $j\ne i$ with $v_j>0$ and
+\begin{equation}\label{dist}
+      \log(v_i/v_j)+\log 3 < X_i-X_j-d_{ij}.
+\end{equation}
+The next step produces an endpoint for every reachable distinct pair.
+
+\subsection{Shortening an alternating path}\label{sec:short}
+
+The search lengths are nonnegative. Each exceeds its constraint length
+by at most $T_0$ and has price part $X_{\rm tail}-X_{\rm head}$.
+Find a shortest search path by dynamic programming with a bound of
+$N-1$ edges, preferring fewer edges on ties. For common endpoints the
+price part cancels. The path is simple and has search length at most
+$d_{ij}+nT_0$. Write $A_0,B_0$ for the sums of the $u$'s on its
+$\A$- and $\B$-edges, respectively. In particular
+\[
+                 A_0\le d_{ij}+nT_0,\qquad B_0\le nT_0 .
+\]
+
+We now use the path as an ordered list of vertices for selecting minors.
+A shortcut may use a nonzero matrix entry even when the corresponding
+reverse arc did not occur in the constraint graph. Reachability has
+already been determined. Define
+\begin{equation}\label{budget}
+ \begin{split}
+ H_0&=n^2+2,\qquad B_*=nT_0+n(H_0+n),\\
+ A_*&=nT_0+n(H_0+B_*),\qquad Q=A_*+B_*+n+2 .
+ \end{split}
+\end{equation}
+Choose two different edges of the same type in path order. The chord
+from the first tail to the second head is a candidate if its entry
+is nonzero. Let $w$ be its $u$-value and $p',q'$ the respective sums
+of $\A$- and $\B$-values on the segment, including the two end edges.
+Replace the segment by the chord under the following rules.
+\begin{itemize}
+\item For type $\B$, let $z'$ be the sum of $\lceil u\rceil$ over the
+$\B$-edges of the segment. Accept if $w\le H_0+z'$.
+\item For type $\A$, accept if $w\le p'-q'+H_0+B_*$.
+\end{itemize}
+Test pairs in path order, restarting after each replacement. Each
+successful step removes at least two vertices and preserves alternation.
+
+\begin{lemma}\label{stop}
+On termination the sums $A',B'$ of the two types satisfy
+\[
+             A'\le d_{ij}+A_*,\qquad B'\le B_* .
+\]
+Within either type, number its edges in order. A nonzero chord from
+the tail of edge $s$ to the head of edge $t$, $s<t$, has
+\begin{equation}\label{chord}
+                u_{\rm chord}>H_0+\sum_{\nu=s}^t u_\nu ,
+\end{equation}
+where the sum is over edges of that type.
+\end{lemma}
+\begin{proof}
+A $\B$-step increases its sum by at most $H_0+n$ because
+$q'\le z'\le q'+n$, and decreases or preserves the other sum.
+An $\A$-step increases its sum by at most $H_0+B_*$ and cannot increase
+the $\B$-sum. There are at most $n$ steps. In particular $q'\le B_*$
+throughout. At termination rejection of either rule implies~\eqref{chord}.
+\end{proof}
+
+For the first rule every ceiling needed is in $[0,B_*]$ and can be
+found by comparing with integer thresholds, one entry at a time.
+For the second, the price part of $p'-q'$ telescopes to exactly that
+of $w$. This test compares $O(n)$ unscaled factors and constants.
+Neither rule needs the numerical value of $d_{ij}$.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=.99\linewidth]{alternation.pdf}
+\caption{The three $\B$-edges give the diagonal of a minor. The chord
+$p_1\to t_3$ corresponds to its upper right entry. If the chord is
+rejected, that entry is small compared with the product of the three
+diagonal entries. The two $\A$-edges select the other minor.}
+\label{fig:path}
+\end{figure}
+
+\subsection{Recovering the difference}\label{sec:det}
+
+Each type of edge is a matching since the vertices are distinct.
+Take the submatrix $H$ of $F$ or $F^\Tr$ indexed by the tails and
+heads in order for that type (Figure~\ref{fig:path}). Write
+$b_s=|H_{ss}|>0$ and $r_s=\prod_{\nu<s}b_\nu$. By~\eqref{chord},
+\[
+              |H_{st}|\le2^{-H_0}\prod_{\nu=s}^t b_\nu
+              \qquad(s<t).
+\]
+Multiply row $s$ by $r_s$ and divide column $t$ by $r_t b_t$.
+The diagonal now has modulus one. Below the diagonal, entries have
+modulus at most one since $r_s\le r_tb_t$ for $s>t$. Above it,
+the bound is $2^{-H_0}$. Every nonidentity permutation uses at least
+one entry above the diagonal. Their total contribution in modulus is
+at most $n!2^{-H_0}\le1/4$. Undoing the scalings gives
+\begin{equation}\label{dominance}
+        \tfrac12\prod_s b_s\ \le\ |\det H|\ \le\ 2\prod_s b_s .
+\end{equation}
+This includes the empty determinant.
+
+Let $C_\A,C_\B$ be the corresponding unscaled submatrices of $C$ or
+$C^\Tr$, with orders $l_\A,l_\B$. Put
+$L=\log|\det C_\A/\det C_\B|$ and $X_{ij}=X_i-X_j$.
+The logarithms of the two scaled determinant magnitudes are
+$-A'+e_\A$ and $-B'+e_\B$, with $|e_\A|,|e_\B|\le1$ by~\eqref{dominance}.
+Scaling a determinant contributes the same row and column factors to
+every term. On type $\A$ the price contribution is head minus tail,
+and on type $\B$ it is tail minus head. Subtraction cancels all
+intermediate prices, giving
+\[
+           L=X_{ij}+n(l_\A-l_\B)-A'+B'+e_\A-e_\B .
+\]
+The orders differ by at most one. Lemma~\ref{stop} therefore yields
+\begin{equation}\label{window}
+                X_{ij}-d_{ij}-Q\le L\le X_{ij}+Q .
+\end{equation}
+
+\begin{proof}[Completion of the proof of Lemma~\ref{endpoint}]
+Take the largest integer $b_0\in[-4Q-1,4Q]$ with
+$L+b_0/4<X_{ij}$. The left endpoint is feasible by~\eqref{window}.
+If the upper limit is reached, $L+Q\ge X_{ij}-d_{ij}$. Otherwise
+the next grid point is at least $X_{ij}$. In both cases
+\[
+         X_{ij}-d_{ij}-1/4\le c^h_{ij}:=L+b_0/4<X_{ij}.
+\]
+Together with~\eqref{dist} and $\log 3>5/4$ this proves the required
+strict inequalities. Applying~\eqref{replace} twice cancels the common
+$\det W$, even if the two matchings have different sizes. This proves
+\eqref{minorform}. There are at most $2N(N-1)$ entries, at most $n$
+replacements per path and $O(n^2)$ candidate segments per pass.
+The pivot tests, rounding, arc decisions, ceiling tests and final
+grid search each use at most one price difference per comparison.
+Path comparisons and type $\A$ replacements cancel it.
+\end{proof}
+
+\begin{example}[A strict grid decision]\label{example}
+Let $n=4$, $x=0$, $R_0=P_0+1$ and use the positive basis
+\[
+     [I,C],\qquad C=\begin{pmatrix}1&\sigma 2^{-R_0}\\1&1\end{pmatrix},
+     \qquad \sigma\in\{-1,1\}.
+\]
+Choose the identity columns on ties. Both signs of $\sigma$ give the
+same rounded matrix. The direct arc $p_1\to t_2$ is absent. The path
+$p_1,t_1,p_2,t_2$ has constraint length zero and its $\B$-chord is
+rejected since $4+R_0>18+8$. The two minors give
+$L=-\log|1-\sigma2^{-R_0}|$. We have $|L|<1/4$, but $b_0=-1$ for
+$\sigma=1$ and $b_0=0$ for $\sigma=-1$. The exact minors distinguish
+these two decisions after the box query has discarded the small entry.
+\end{example}
+
+\section{Tables of endpoint sums}\label{sec:tables}
+
+The task is to use an endpoint found deep in a search tree to correct
+a price near its root. Each level combines a bounded number of edges.
+We will need a comparison with a direct edge at the parent only when
+the child path is strictly shorter than a difference observed in the
+round. This is the reason for taking a strict predecessor in the update.
+
+The search has $D$ market levels. Number them from the bottom, so the
+root has level $H=D-1$. Throughout this section $k$ is a fixed integer,
+$M=k+1$ and $D=O_k(\log n)$. Section~\ref{sec:tree} chooses them.
+A round consists of one root proposal and all proposals in its subtree.
+Tables remain fixed during the round.
+
+\subsection{The update}
+
+Level $t$ has an endpoint table $\U_t$, initially $\{0\}$, and a scale
+set $\Sc_t$, initially $\{1\}$. Both grow by insertion. For each difference
+$\Delta=|U-V|\ge1$ in $\U_t$, in a fixed order, insert $\Delta$ into
+$\Sc_t$ if no current scale lies in $[\Delta/2,2\Delta]$. A scale is
+available at its own level and every higher level. Set
+\[
+   J=16(D+1),\qquad \lambda_t=\frac{D+1-t}{J},\qquad
+   B_{t,j}=8(2M)^{t-j}\quad(0\le j\le t).
+\]
+The menu of lengths for an ordered pair of different coordinates at
+level $t$ consists of $+\infty$ (no edge) and
+\begin{equation}\label{menu}
+        U-\frac{b'}J s,\qquad U\in\U_t,\quad s\in\Sc_j,\quad
+        j\le t,\quad b'\in\{0,\ldots,JB_{t,j}\}.
+\end{equation}
+A loop always has length zero. The menus contain the same numbers
+for all ordered pairs. Individual experts choose which lengths to use.
+
+During the round record all coordinates of proposed and returned prices
+with both signs, and the constant $1$. Let $\dd$ consist of all pairwise
+differences of recorded numbers, including those from different nodes.
+At the end of the round perform the following updates simultaneously.
+\begin{enumerate}
+\item Insert all entries of both endpoint tables from every price query
+of this round into every $\U_t$.
+\item For each $t<H$, $q\in\dd$ and $s\in\Sc_j$ with $j\le t$, form
+the threshold
+\begin{equation}\label{threshold}
+                          q+M B_{t,j}s .
+\end{equation}
+Among sums of at most $M$ entries of the old $\U_t$, insert into
+$\U_{t+1}$ the largest sum strictly below this threshold, if one exists.
+Repetitions and the empty sum are allowed.
+\item Update the scale sets for the enlarged tables.
+\end{enumerate}
+In step 2 both the summands and the scales come from the start of the
+round. A threshold selects one sum. Only that sum is copied. Consequently
+every entry of $\U_t$ is a sum of at most $M^t$ direct endpoints,
+independently of the number of rounds.
+
+\subsection{Quotes for a fixed witness}
+
+Fix a side $h$ and a nonzero nonnegative witness $v\in V_h$. Write
+$S=\supp v$, $a_i=\log v_i$ on $S$, and $a_{ij}=a_i-a_j$.
+For the proof we select one menu entry $b_t(i,j)$ per ordered pair in $S$.
+The algorithm enumerates local menu choices and has no access to $v$.
+For $i\ne j$ let $U$ be the smallest entry in $\U_t$ at least $a_{ij}+1$.
+If none exists, take $b_t(i,j)=+\infty$. On first obtaining a finite $U$,
+set a reference $U_0=U$ and choose the largest discount
+$z=b's_*/J$ available in~\eqref{menu} for which
+\[
+                  U_0-a_{ij}-z\ge\lambda_t s_* .
+\]
+The scale one permits a positive step. Keep $b_t(i,j)=U_0-z$ until
+$U_0-U>z/2$ or some scale set changes. On either event reset the
+reference to $U$ and choose again. Set $b_t(i,i)=0$.
+
+\begin{lemma}[Discount bounds]\label{discount}
+While a finite quote $b=b_t(i,j)$ is held, with $s_*\in\Sc_{j_*}$,
+\begin{align}
+ b-a_{ij}&\ge\lambda_t s_*,
+ &0\le U-b&\le B_{t,j_*}s_*,\label{held}\\
+ b-a_{ij}&\le
+ \max\{(\lambda_t+1/J)s,\ U-a_{ij}-B_{t,j}s/2\}
+ &&(j\le t,\ s\in\Sc_j).\label{full}
+\end{align}
+\end{lemma}
+\begin{proof}
+The choice gives the first inequality, and $z/2\le U-b\le z$
+gives the second. Fix a scale $s$. If the full discount $B_{t,j}s$
+was admissible at selection, then $z\ge B_{t,j}s$ and the second
+term in~\eqref{full} applies. Otherwise the largest admissible step
+on that grid left less than $(\lambda_t+1/J)s$ of slack. When even
+the zero step was inadmissible the slack was smaller still. Maximality
+of $z$ proves the first alternative.
+\end{proof}
+
+Call a round \emph{regular for $v$} if no scale is added and no ordered
+pair in $S$ at any level first becomes finite or resets its reference.
+In such a round the same quotes satisfy Lemma~\ref{discount} at both
+ends of the round. In particular, if an endpoint from this round
+satisfies~\eqref{target}, all those levels have $b_t(i,j)\le c^h_{ij}$.
+
+\begin{lemma}[Composition at recorded differences]\label{compose}
+In a regular round let a path from $i$ to $j$ in $S$ use at most $M$
+edges at level $t<H$. For $q\in\dd$,
+\begin{equation}\label{comp}
+            \sum_{e\text{ on the path}} b_t(e)<q
+                 \quad\Longrightarrow\quad b_{t+1}(i,j)<q .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Every quote is at least the true difference, so the claim for $i=j$
+follows by telescoping. Otherwise remove loops and write $U_e$ for the
+initial least eligible entry on each edge. Among their selected scales
+choose $s\in\Sc_\ell$ maximizing $B_{t,\ell}s$. Summing~\eqref{held}
+and keeping the slack from this one edge gives
+\[
+      a_{ij}+\lambda_t s<q,\qquad
+      a_{ij}+1\le\sum_e U_e<q+MB_{t,\ell}s .
+\]
+Thus the strict predecessor in step 2 exists and is at least $\sum_e U_e$.
+At the end of the round the least eligible $U'$ at level $t+1$ is
+strictly below~\eqref{threshold}. Use~\eqref{full} at that level with
+the same scale. Since
+\[
+        \lambda_{t+1}+1/J=\lambda_t,\qquad B_{t+1,\ell}/2=MB_{t,\ell},
+\]
+both upper bounds for $b_{t+1}(i,j)-a_{ij}$ are strictly less than
+$q-a_{ij}$. Regularity identifies this quote with the one used during
+the round.
+\end{proof}
+
+\subsection{How often the quotes change}\label{sec:count}
+
+We need a bound independent of both the witness and the duration of
+the search. The counting argument uses the two successive subset
+constructions in~\cite[Section 5]{OAI}. Here it is applied to differences
+of stored sums. Keeping coefficient height separate from the number
+of monomials gives a useful explicit round bound.
+
+For $z\ge0$ let $\ell(z)$ be the least nonnegative integer $b$ with
+$z<2^b$. Put
+\begin{align*}
+ m_0&=n^2,\qquad b_1=n,\qquad h_1=n^2+P_0+4Q+4,\qquad F_0=10 M^H,\\
+ B&=F_0 b_1,\qquad H_1=(m_0 b_1+h_1)F_0,\\
+ Z&=2\big[\ell(2+m_0B+H_1)+m_0\ell(B+1)
+                       +(m_0+1)\ell(2m_0+2)\big].
+\end{align*}
+Here $Q$ is from~\eqref{budget}. We have $Z=O_k(n^2\log n)$.
+
+\begin{lemma}[Separated differences]\label{separated}
+Across all levels and all rounds, a collection of positive table
+differences at least $1/2$ in which successive values in increasing
+order have ratio at least four has size at most $Z$.
+\end{lemma}
+\begin{proof}
+By~\eqref{minorform}, four times a direct endpoint is a sum of four
+copies of a log minor ratio and one log dyadic constant. The numerator
+and denominator of each factor are integral polynomials in at most
+$m_0$ variables of individual degree at most $b_1$ and coefficient
+magnitude at most $2^{h_1}$. The determinant expansion has at most
+$n!$ terms even for repeated variables. Thus for every difference $v'$
+we have $4v'=\log|P/Q'|$ with at most $F_0$ factors. The polynomials
+$P,Q'$ have individual degree at most $B$ and coefficient magnitude at
+most $2^{H_1}$, by multiplying coefficient one-norms.
+
+Suppose there are $p'$ separated differences. Orient each factor so
+that both polynomial values are positive at the input. Selecting either
+$P$ or $Q'$ for each difference and multiplying gives $2^{p'}$ values.
+Two distinct selections have log ratio of absolute value at least one.
+Indeed, the largest differing term dominates the smaller terms, whose
+sum is at most a third of it, and the largest term is at least two.
+Hence the sorted values at least double at each step. Each exceeds
+the sum of its predecessors, giving $2^{2^{p'}}$ distinct subset sums.
+
+Each sum is the value of an integral polynomial with at most
+$(p'B+1)^{m_0}$ possible monomials and coefficient magnitude at most
+$2^{p'}((B+1)^{m_0}2^{H_1})^{p'}$. Counting coefficient vectors and
+taking one logarithm gives
+\begin{align*}
+ 2^{p'}&\le [p'+2+(m_0 B+H_1)p'](p'B+1)^{m_0}\\
+       &\le 2^{\ell(2+m_0 B+H_1)+m_0\ell(B+1)}(p'+1)^{m_0+1}.
+\end{align*}
+For integers $u\ge0$, $a\ge1$, writing $j=\lfloor u/(2a)\rfloor$ gives
+\begin{equation}\label{absorb}
+             u+1\le2a(j+1)\le 2^{\ell(2a)+j}.
+\end{equation}
+Take the second logarithm and apply~\eqref{absorb} with $u=p'$ and
+$a=m_0+1$ to obtain $p'\le Z$.
+\end{proof}
+
+\begin{lemma}\label{bad}
+For each fixed witness the number of irregular rounds is at most
+\[
+        J_* = 2DZ+D n(n-1)(1+7Z)=O_k(n^4\log^2 n).
+\]
+\end{lemma}
+\begin{proof}
+Distinct scales in a given set differ by a factor greater than two.
+Discarding the initial one and taking alternating entries in sorted
+order gives two collections to which Lemma~\ref{separated} applies.
+Thus each set has at most $2Z+1$ members.
+
+At one level and for one ordered pair the first finite choice occurs
+at most once. For a reset with unchanged scales let
+$r_0=U_0-a_{ij}$ and $\Delta=U_0-U>z/2$. If $\Delta\ge1$ the local
+set has a scale $s\in[\Delta/2,2\Delta]$, present also when $z$ was
+chosen. For $\Delta<1$ use $s=1$. In both cases $8s>z$, so a full
+local discount was impossible. The grid argument in
+Lemma~\ref{discount} gives
+\[
+      r_0\le z+(\lambda_t+1/J)s
+           <2\Delta+\max\{\Delta/4,1/8\}.
+\]
+Since $r_0\ge1$, we get $\Delta>r_0/3$. The new slack is at least one
+and less than $2r_0/3$, whence $\Delta>1/2$.
+
+List just these resets in chronological order. Between successive
+members of the list the reference can only decrease, including across
+changes of scales. After seven positions a drop is at most
+$(2/3)^7r_0<\Delta/4$. Each drop is a difference of table entries,
+so the seven residue classes contain at most $7Z$ drops in total.
+Adding scale changes and first finite choices proves the bound.
+\end{proof}
+
+\section{Recursive pricing and market clearing}\label{sec:tree}
+
+We specify the deterministic search. The terminology of proposals,
+experts and wealth follows~\cite{OAI}. Each expert here records a small
+directed graph of relative bids. Its absolute reference price is shared
+by all its bids. This common term will cancel at internal vertices of
+a path in the market.
+
+\subsection{Parameters and order of play}\label{sec:params}
+
+Fix an integer $u\ge2$ before reading the input dimensions. Define
+\begin{align}
+ a&=2^u,\quad w=2^{2a},\quad \delta=1/w,\quad G=2^{a-1},
+       \quad k=8aw+1,\quad M=k+1,\label{param}\\
+ C_*&=2w^{k+1},\qquad r=10^5+256^2kC_*,
+       \qquad \gamma=2^{-16},\qquad \eta=1/16 .\notag
+\end{align}
+Take $D$ to be the least positive odd integer with $G^D>2n$, and put
+$H=D-1$. A node at depth $l<D$ has market level $t=H-l$. The root
+makes $T$ proposals, one per round. Each other nonleaf makes $r$
+proposals. The horizon $T$ and the number $E_*$ of accounts are fixed
+from $n$ and $u$ in Section~\ref{sec:horizon}.
+
+A node receives the history of prices along its branch and a vector
+of positive account balances. The following rules specify all returns,
+including when $D=1$.
+\begin{enumerate}
+\item A leaf returns the coordinatewise median of its $D$ ancestral
+prices and its incoming balances.
+\item For each proposal use the current market to obtain $y$.
+Call a fresh child with $y$ appended to the history and fraction
+$\gamma$ of each current balance. Let $x$ be its price return and
+$W'_e$ its returned balances. Run the price query of
+Lemma~\ref{endpoint} at $x$ and define the feedback
+\begin{equation}\label{feedback}
+ f_i=\begin{cases}
+        \sgn(x_i-y_i),&x_i\ne y_i,\\
+        \zeta_i,&x_i=y_i.
+      \end{cases}
+\end{equation}
+Apply the investment update below and record the endpoints and prices.
+\item A nonroot internal node returns the coordinatewise median of its
+$r$ child returns and its final balances. For even $r$ take the lower
+middle entry. Both closed half-lines at this entry contain at least
+half the values.
+\item After each root proposal perform the table update of
+Section~\ref{sec:tables} and the root mixing step below. For each $i$
+return sign $+1$ if $x_i>0$ for strictly more than half of the $T$
+root child returns. Otherwise return $-1$.
+\end{enumerate}
+
+\pr{Experts}
+An expert has a sign $h_e$, a single active depth $l$, an ordered
+$k$-tuple of coordinates with repetitions, and an anchor. The anchor
+specifies a coordinate $i_0$ and a number $\alpha$. It is either
+$(i_0,1)$ for any $i_0$, or $(i_0,h_e y_{i_0}^b)$ for an ancestral
+proposal at depth $b<l$. Only the source depth and coordinate are
+part of the latter description.
+
+On the distinct coordinates in the tuple and the anchor, an expert
+assigns a length from~\eqref{menu}, possibly infinite, to each ordered
+pair of different coordinates. At most $M$ vertices are used.
+At its active depth, if the graph has no negative cycle, the expert
+bids on every sampled coordinate $i$ reachable from $i_0$. Its bid is
+\begin{equation}\label{bid}
+                     b_{ei}=\alpha_e-d_{ei},
+\end{equation}
+where $d_{ei}$ is the shortest distance from the anchor in this graph.
+The anchor itself is a coordinate option only when sampled.
+All experts always have an outside option $0$ of bid and utility zero.
+An expert with a negative cycle, an inactive expert or an unassigned
+account has just that option. Assign sign $+1$ to all unassigned accounts. We keep an account for every possible
+description, with permanent indices for existing menu entries.
+The algorithm enumerates tuples and assignments of lengths. Sampling
+will be used solely to analyze the resulting finite sums.
+
+\pr{Investment}
+At a proposed price $y$, option $i$ has utility $b_{ei}-h_e y_i$.
+Choose a market price admitting a balanced allocation to maximizing
+options as described next. Put $f_0=0$. Let $g_e$ be the minimum of
+$h_e f_i$ over all maximizing options, including the outside option
+when tied. The new balance from incoming $W_e$ is
+\begin{equation}\label{balance}
+              (1-\gamma)W_e(1+\eta g_e)+W'_e .
+\end{equation}
+Initialize every account to $1/E_*$. At the root, immediately after
+each such update, replace every balance $W$ by
+$(1-\rho)W+\rho/E_*$, with $\rho=2^{-\lceil\log T\rceil}$.
+All choices among equal candidates other than the specified worst
+payoff are resolved in a fixed order.
+
+\subsection{Clearing by residual paths}\label{sec:clearing}
+
+\begin{lemma}\label{clear}
+The market can construct a price $y$ and nonnegative numbers
+$\theta_{ei}$ supported on maximizing options such that
+\[
+      \sum_i\theta_{ei}=W_e,\qquad
+      \sum_e h_e\theta_{ei}=0\quad(i\ne0).
+\]
+Consequently $\sum_e W_e g_e\le0$ for any feedback. Total wealth never
+increases across a node before root mixing, and is at most one at
+the start of each round.
+\end{lemma}
+\begin{proof}
+Use vertices for experts, coordinates and $0$. A positive expert has
+arcs $i\to e$ and a negative expert has arcs $e\to i$ for its options,
+including $0$, all of cost $-b_{ei}$ and without upper capacity.
+Require net inflow $h_e W_e$ at each expert, zero at each coordinate,
+and assign the imbalance to $0$. A feasible potential satisfies
+$Y_j\le Y_i+c_{ij}$ for every arc $i\to j$ of cost $c_{ij}$.
+With $Y_0=0$, $Y_i=y_i$ and $Y_e=-h_e U_e$, these inequalities give
+$U_e\ge b_{ei}-h_e y_i$. Tightness on every positive-flow arc implies
+the claim, since every expert has positive balance and hence some
+tight option.
+
+Scale the dyadic balances to integers by a common power of two and
+process their bits from most to least significant. Start with zero
+flow. The residual graph includes all original arcs, and for each arc
+of positive flow it includes its reverse with negated cost. Initially
+it is acyclic. At a new bit double the existing flow. For each expert
+whose new bit is one, augment one unit along a simple shortest residual
+path from $0$ to a positive expert, or from a negative expert to $0$.
+The outside arc guarantees reachability, and integrality ensures enough
+capacity on each reverse arc. This is a successive shortest path
+construction with scaling of the balances~\cite{AMO}.
+
+The residual graph stays free of negative cycles. Doubling leaves it
+unchanged. Before augmentation, distances from the source give feasible
+potentials on the reachable vertices. Extend them elsewhere by adding
+one sufficiently large constant to any old feasible potential there.
+The augmenting path is tight by summation. Every newly introduced arc
+reverses a tight arc, so the extended potential remains feasible.
+The extension is used only in the proof. At termination the reverse
+arcs enforce tightness of all positive-flow arcs. Rescale the flows to
+obtain $\theta$.
+
+For any feedback the minimum rule gives
+$\sum_e W_e g_e\le\sum_{e,i}\theta_{ei}h_e f_i=0$.
+Induction from the leaves in~\eqref{balance} bounds returned wealth
+by incoming wealth. Root mixing takes a convex combination with a
+vector of total one.
+\end{proof}
+
+\begin{lemma}[One inherited price]\label{single}
+Suppose that each finite local distance is represented by at most
+$K_*$ signed terms in a common additive representation, and each
+anchor by at most $L_*$ terms. Every coordinate of a clearing price
+can be represented using one signed anchor at most and at most
+$(2N+4)K_*$ other terms. A simple residual path at any augmentation
+needs at most $4L_*+(2N+3)K_*$ terms.
+\end{lemma}
+\begin{proof}
+In the final residual graph let $R$ be the set reachable from $0$
+and $p_j=\mathbf 1_{\{j\in R\}}$. Every positive-flow arc has both
+endpoints in $R$ or both outside. Pair flow balance with $p$.
+Every positive expert is in $R$ by its outside arc, so
+\[
+  0=\sum_{i\to j}\theta_{ij}(p_j-p_i)
+   =\sum_e h_e W_e(p_e-1)=\sum_{e\notin R}W_e .
+\]
+Here $\theta_{ij}$ denotes flow on an original arc. Thus all experts
+are reachable, and every unreachable coordinate has no incoming arc.
+Take $Y_j$ on $R$ to be distance from $0$. For each remaining coordinate set
+\[
+ Y_i=\max\bigl(\{0\}\cup
+       \{Y_j-c_{ij}:i\to j\text{ is a residual arc}\}\bigr).
+\]
+All heads in this formula are reachable. The resulting potential is
+feasible and $Y_0=0$.
+
+Put $o_e=-h_e\alpha_e$ and put $o_i=0$ at $0$ and the coordinates.
+If an account has just its outside option take its anchor to be zero.
+Replace cost $c_{ij}$ by $c_{ij}+o_i-o_j$ for the purpose of writing a
+path sum. On coordinate arcs this is $\pm d_{ei}$. Only arcs incident
+with $0$ retain an anchor term. A simple path starting at $0$ uses
+exactly one such arc if nonempty. For an unreachable coordinate the
+extra reversed cost in the maximum is a coordinate arc, so the same
+cancellation holds. For arbitrary endpoints there can be two outside
+arcs and two endpoint terms. Finally a simple path alternates between
+experts and the $N+1$ other vertices, giving at most $2N+3$ vertices.
+\end{proof}
+
+At each augmentation we compute distances afresh from the arc costs
+by edge-bounded dynamic programming. Prefer the fewest edges among
+minimum-cost walks. Every stored walk under a given edge bound is then
+simple, since a repeated vertex permits deletion of a nonnegative
+cycle. A tentative relaxation extends such a walk by one edge.
+This convention bounds the length of temporary comparisons as well
+as that of the final prices.
+
+\section{Why the majority identifies the support}\label{sec:vote}
+
+Fix $h$, a nonzero $v\ge0$ in $V_h$, and a target $u_0\in S=\supp v$.
+The idea is to follow an incorrect
+return through successive medians. If the error persists down to a leaf,
+one coordinate acquires more than unit probability mass. If it stops
+earlier, an identifiable group of experts earns enough to bound how
+often the error can recur.
+
+Consider a regular round for this witness. Use the quotes of
+Section~\ref{sec:tables} on $S$ to assign every edge of each local expert
+graph considered below. Such graphs have no negative cycle, since the
+edge lengths dominate $a_i-a_j$. These experts are present in the full
+market. All balances, prices and feedback used in the proof come from
+that single market.
+
+For $i\ne j$ in $S$ let $F(i,j)$ be the least direct endpoint from
+this round at least $a_i-a_j+1$, with value $+\infty$ if absent.
+Set $F(i,i)=0$. By regularity $b_t(i,j)\le F(i,j)$ at all levels.
+A node carrying anchor $(u',\alpha)$ and returning signed prices $X=h x$
+\emph{fails} if some $j\in S$ satisfies
+\begin{equation}\label{fail}
+                          F(u',j)<\alpha-X_j.
+\end{equation}
+The anchor and the probability measure used next are devices in the
+proof. They do not alter a node's return.
+
+\subsection{Following a failure down the tree}\label{sec:fail}
+
+At the root take $(u_0,1)$ and the uniform measure $m$ on $S$.
+At depth $l$ write $t=H-l$, $p=h y$ for the signed proposal,
+and $X=h x$ for the signed child return. For any $i\in S$ put
+\[
+    D_i=\{j\in S:b_t(i,j)<p_i-p_j\},\qquad
+    D_*=\{j\in S:b_t(u',j)<\alpha-p_j\}.
+\]
+Call the proposal light if $m(D_*)\le\delta$, and heavy otherwise.
+An update on a set $D'$ multiplies its masses by $w$ and normalizes
+to total one. We permit the following choices for descending to the child.
+
+\begin{enumerate}
+\item On a light proposal keep the anchor and update on $D_*$.
+\item On any proposal one may switch to $(i,p_i)$ and update on $D_i$
+if $h f_i=-1$, $m(D_i)\le\delta$, and there is a path from $u'$ to $i$
+of at most $k$ edges in $S$ with total quote at most $\alpha-p_i$.
+Let $B'$ denote the set of such $i$.
+\end{enumerate}
+The path may be empty. Every update has normalizing factor at most
+$1+(w-1)\delta\le2$ and new masses bounded by $wm$ pointwise.
+
+Every switch makes the child fail. Indeed $h f_i=-1$ means either
+$X_i<p_i$, in which case the loop suffices, or $X_i=p_i$ and
+$\zeta_i=-h$. In the latter case Lemma~\ref{endpoint} supplies a $j\in S$
+with $F(i,j)\le c^h_{ij}<p_i-X_j$.
+
+\begin{lemma}\label{leaf}
+A leaf reached by permitted choices cannot fail.
+\end{lemma}
+\begin{proof}
+Suppose a leaf fails at $j$. Write $(u_b,\alpha_b)$ for the anchor
+upon entering depth $b$, with $(u_D,\alpha_D)$ the leaf anchor.
+Its coordinate $X_j$ is a median of the $D$ signed proposals.
+For more than $D/2$ depths $l$ we have
+$F(u_D,j)<\alpha_D-p^l_j$. Fix one and put $q'=p^l_j$.
+We prove backwards for $b=D,D-1,\ldots,l+1$ that
+\[
+                  b_{D-b}(u_b,j)<\alpha_b-q' .
+\]
+At $b=D$ use $b_0\le F$. To go from $b+1$ to $b$, if the anchor
+was kept use Lemma~\ref{compose} on the single edge.
+If it changed, prepend the path of at most $k$ edges certifying the
+switch. Its cost is at most $\alpha_b-\alpha_{b+1}$, so the combined
+path has length strictly less than $\alpha_b-q'$ and uses at most
+$M$ edges. This difference belongs to $\dd$, since the anchor value
+is one or a signed ancestral coordinate. Lemma~\ref{compose} applies.
+
+At $b=l+1$ the inequality puts $j$ in the very set updated at depth
+$l$, whether the anchor was kept or changed. Thus the mass of $j$ at
+the leaf is greater than
+\[
+                    \frac{w^{D/2}}{2^D|S|}=\frac{G^D}{|S|}>1 .
+\]
+This contradicts normalization.
+\end{proof}
+
+Call a proposal \emph{marked} if it is heavy or if it is light and
+keeping its anchor makes the child fail. At least half the proposals
+of any failing nonroot internal node are marked. Indeed, use a $j$
+witnessing~\eqref{fail}. At least half the child returns are no larger
+in that signed coordinate than the node median. Each satisfies the
+same strict inequality with the old anchor. At the root an analogous
+implication uses just $F(u_0,u_0)=0$. A regular round with $X_{u_0}<1$
+is marked.
+
+\subsection{Mass assigned to experts}\label{sec:reserve}
+
+For an anchor description $\alpha'$ at depth $l$ let $\nu_l(\alpha',m)$
+be the probability distribution on the experts active there with sign
+$h$, this anchor and the fixed quotes, obtained by drawing the $k$
+positions independently from $m$. A description records the anchor
+source, so it remains meaningful at deeper nodes. Write $\alpha'_i$
+for the description using coordinate $i$ of the current proposal as
+anchor at a later depth.
+
+We use two nonnegative measures $P_l,R_l$ on the full account set.
+Set $P_D=R_D=0$ and recursively define
+\begin{align}
+ P_l(\alpha',m)&=\nu_l(\alpha',m)+\tfrac12P_{l+1}(\alpha',m),\notag\\
+ R_l(m)&=\sum_i m_i P_{l+1}(\alpha'_i,m)+\tfrac12R_{l+1}(m),\label{reserve}\\
+ \pi_l(\alpha',m)&=P_l(\alpha',m)+R_l(m).\notag
+\end{align}
+The masses of $P_l$ and $R_l$ are at most two and four. In $\pi_l$
+only the unit mass $\nu_l$ can earn market payoffs at this depth.
+The other terms account for investment in descendants.
+
+\begin{lemma}\label{mass}
+Let $\pi=\pi_l(\alpha',m)$. Write $\pi_{\rm keep}$ and $\pi'_i$ for
+the child measures with updated masses for the keep and switch choices.
+Then, coordinatewise on accounts,
+\[
+    \pi_{\rm keep}\le C_*\pi,\qquad
+    \sum_{i\in B'}m_i\pi'_i\le C_*\pi .
+\]
+The first bound is used when keeping is permitted.
+\end{lemma}
+\begin{proof}
+For fixed descriptions $P_{l+1}$ is a sum of nonnegative terms of
+degree $k$ in the masses, and $R_{l+1}$ of degree $k+1$. Each update
+increases these terms by factors at most $w^k$ and $w^{k+1}$.
+For a keep, the factors $1/2$ in~\eqref{reserve} cost at most another
+factor two. For a switch, first apply the update bounds separately
+for each $i$ and then sum with weights $m_i$. The current-anchor part
+is covered by $\sum_i m_iP_{l+1}(\alpha'_i,m)$ and the rest by
+$R_{l+1}(m)$. This proves both estimates with $C_*=2w^{k+1}$.
+\end{proof}
+
+\subsection{Payoffs and growth}\label{sec:growth}
+
+For an expert sampled under $\nu_l$, suppose that coordinate $i$ is a
+maximizing option. Its path from the anchor has at most $k$ edges and
+cost at most $\alpha-p_i$ since the outside option is available.
+If another sampled coordinate $j$ belongs to $D_i$, then
+$d_{ej}\le d_{ei}+b_t(i,j)$ makes its utility strictly greater.
+Thus all other sampled positions must avoid $D_i$.
+
+\begin{lemma}\label{earn}
+If $k m(B')<1/256$ then
+\[
+      \Exp_{\nu_l}\ln(1+\eta g_e)\ \ge\
+      \begin{cases}
+          1/64 &\text{on a heavy proposal},\\
+          -1/960 &\text{on any proposal}.
+      \end{cases}
+\]
+\end{lemma}
+\begin{proof}
+The probability of drawing a position in $B'$ is at most $km(B')$.
+For a specified position $i$ with $m(D_i)>\delta$, the other positions
+avoid $D_i$ with probability at most $(1-\delta)^{k-1}$, conditional
+on that draw. A union bound accounts for every possible negative
+maximizer, including ties. On a heavy proposal the probability of
+missing $D_*$ entirely is at most $(1-\delta)^k$. Hitting $D_*$
+gives a strictly positive utility, excluding the outside option.
+By~\eqref{param} and $(1-1/w)^w\le1/2$,
+\[
+       (1-\delta)^k+k(1-\delta)^{k-1}
+       \le (8aw+2)2^{-8a}\le16a\,2^{-6a}\le1/256 .
+\]
+Thus the probability of a negative payoff is below $1/128$, and
+on a heavy proposal the probability of a payoff below one is also
+below $1/128$. The inequalities $\ln(17/16)\ge1/17$ and
+$\ln(15/16)\ge-1/15$ give the stated bounds.
+\end{proof}
+
+For a node with incoming and outgoing balances write $\mu_e$ for their
+ratio (outgoing divided by incoming), and set
+$L_e=\ln(1+\gamma\mu_e/2)$. Use $L'_e,\mu'_e$ for the actual child.
+In a single proposal the ratio in~\eqref{balance} is
+$(1-\gamma)(1+\eta g_e)+\gamma\mu'_e$. Since the first term is at most
+two, the log growth is at least
+\begin{equation}\label{lg}
+              \ln(1-\gamma)+\ln(1+\eta g_e)+L'_e .
+\end{equation}
+Also $L_e\ge0$ and $L_e\ge\ln\mu_e-\ln(2/\gamma)$.
+
+\begin{lemma}\label{growth}
+At every reachable failing internal node below the root,
+$\sum_e\pi_e L_e\ge r/256$. At any reachable proposal, including the root,
+\begin{equation}\label{gain}
+ \sum_e\pi_e\bigl(\ln(1+\eta g_e)+L'_e\bigr)
+ \ge\begin{cases}
+          1/64&\text{if marked},\\
+          -1/960&\text{in general}.
+       \end{cases}
+\end{equation}
+\end{lemma}
+\begin{proof}
+Argue upwards from the leaves. If a light proposal is marked, the
+keep child fails. It cannot be a leaf by Lemma~\ref{leaf}. By induction
+and Lemma~\ref{mass}, $\sum_e\pi_eL'_e\ge r/(256 C_*)\ge1$.
+If $km(B')\ge1/256$, every switch to a member of $B'$ makes the
+child fail. The same child balances apply to each of these choices,
+so
+\[
+ C_*\sum_e\pi_eL'_e
+  \ \ge\ \sum_{i\in B'}m_i\sum_e(\pi'_i)_eL'_e
+  \ \ge\ m(B')\,r/256\ \ge\ C_* .
+\]
+Either bound covers the worst market loss $1/15$ on the active
+unit mass. In all other cases use Lemma~\ref{earn} and $L'_e\ge0$.
+This proves~\eqref{gain} even at the last market level, where a
+failing child is impossible.
+
+At a failing nonroot internal node at least half the proposals are
+marked. The measure $\pi$ stays fixed across its $r$ proposals.
+Sum~\eqref{lg}, use $\ln(1-\gamma)\ge-2\gamma$ and the mass bound
+six, then pass from $\ln\mu_e$ to $L_e$. This gives
+\[
+   \sum_e\pi_e L_e\ge
+   r(1/128-1/960-12\gamma)-6\ln(2/\gamma)\ge r/256 ,
+\]
+where $r\ge10^5$. This completes the induction.
+\end{proof}
+
+\subsection{Setting the horizon before the search}\label{sec:horizon}
+
+One root round has
+$R_*=\sum_{l=0}^{D-1}r^l$ proposals, hence at most $1+4nR_*$
+recorded numbers. Let $A_{\rm add}$ bound the insertions per level per round and use
+$B_{\rm menu}$ to count the menu choices. We may take
+\begin{align*}
+ A_{\rm add}&=2n^2R_*+(1+4nR_*)^2D(2Z+1),\\
+ B_{\rm menu}&=(1+A_{\rm add})D(2Z+1)\bigl(1+8J(2M)^H\bigr).
+\end{align*}
+Indeed there are at most $2n^2$ direct endpoints per proposal, and
+one insertion per threshold. Each table has at most $1+TA_{\rm add}$
+entries and each scale set has at most $2Z+1$ entries. The number of
+finite menu entries per level is at most $(T+1)B_{\rm menu}$.
+Give every distinct entry a permanent number when it first appears.
+
+We can allocate a slot for each directed edge in a local graph, so
+$q_*=M(M-1)$ slots suffice. Each slot chooses a menu number or absence.
+Number the distinct vertices by first occurrence, starting with the
+anchor. The tuple has at most $n^k$ choices, the anchor source and
+coordinate at most $nD$ choices per depth. Take $E_*$ to be the next
+power of two at least
+$2D^2n^{k+1}(1+(T+1)B_{\rm menu})^{q_*}$. Unused slots are padded by
+absence. In particular
+\begin{equation}\label{accounts}
+   E_*\le L_0(T+1)^{q_*},\qquad
+   L_0=4D^2n^{k+1}(1+B_{\rm menu})^{q_*}.
+\end{equation}
+All parameters on the right except $T$ are bounded by polynomials in
+$n$ for fixed $u$. The estimates hold for every horizon.
+
+\begin{proposition}\label{vote}
+There is an explicit odd $T=O_u(n^4\log^3 n)$ for which the root vote
+returns all the required support signs.
+\end{proposition}
+\begin{proof}
+Suppose that $X_{u_0}<1$ in at least half the rounds, where $X$ is
+the signed return of the root child. At least $T/2-J_*$ of those
+rounds are regular. By~\eqref{lg} and Lemma~\ref{growth}, the sum of
+the $\pi_0$-weighted log growth before mixing over regular rounds is
+at least
+\begin{equation}\label{lower}
+            (T/2-J_*)/64-T(1/960+12\gamma).
+\end{equation}
+At each boundary between rounds form
+$Y=\sum_e(\pi_0)_e\ln W_e$ with the current witness quotes, the same
+uniform measure on $S$ and the same fixed anchor. This is well defined
+also after the last update. It lies in $[-6\ln(E_*/\rho),0]$ since
+every balance is between $\rho/E_*$ and one.
+During a regular round the expert descriptions in~\eqref{reserve}
+retain their indices on the entire support, across all levels.
+Thus $\pi_0$ is identical at both boundaries. Mixing costs at most
+$2\rho$ in log growth per account for $T\ge3$.
+Telescoping $Y$ and allowing its full range on each irregular round
+bounds~\eqref{lower} above by
+\[
+                   6(J_*+1)\ln(E_*/\rho)+12,
+\]
+since $T\rho\le1$. Comparing the bounds gives
+\begin{equation}\label{necessary}
+       T\le 1024(J_*+1)\ln(E_*/\rho)+3J_*+2048 .
+\end{equation}
+
+For clarity, set
+\[
+    H_*=1024(J_*+1),\quad A_0'=H_*(q_*+1),\quad
+    C_0=H_*\ell(2L_0)+3J_*+2048 .
+\]
+Since $1/\rho\le2T$, equations~\eqref{accounts} and~\eqref{absorb}
+give
+\[
+ \ln(E_*/\rho)\le \ell(2L_0)+(q_*+1)
+                 \bigl(\ell(2A_0')+\lfloor T/(2A_0')\rfloor\bigr).
+\]
+Thus~\eqref{necessary} implies $T\le2(C_0+A_0'\ell(2A_0'))$.
+Choose
+\begin{equation}\label{horizon}
+                  T=2(C_0+A_0'\ell(2A_0'))+1 .
+\end{equation}
+This depends only on the dimensions and fixed parameters. It has the
+claimed order by Lemma~\ref{bad} and~\eqref{accounts}.
+For every witness and each coordinate in its support, $h x_{u_0}\ge1$
+now holds in a strict majority of the rounds. The witnessing majority
+may depend on the coordinate. Applying the subspace alternative at
+each coordinate proves the vote correct.
+\end{proof}
+
+\section{Arithmetic cost and predicate degree}\label{sec:cost}
+
+The search tree and menus control the
+number of operations. Sums of logarithms control the number of factors
+in a single comparison. The input representation determines the
+degree and arithmetic height of each factor.
+
+\subsection{Work and short rational computations}
+
+Fix $u$. All constants in~\eqref{param} are independent of the input.
+The odd-depth rule gives $D=O_u(\log n)$, so $R_*$, $(2M)^H$ and
+the right side of~\eqref{accounts} with~\eqref{horizon} are polynomial.
+One support query uses $TR_*$ proposals. At each threshold the
+strict predecessor can be found by enumerating at most
+$(2+TA_{\rm add})^M$ padded lists. Generating menus, identifying equal
+values, testing local graphs for a negative cycle and computing all
+local distances require polynomial work. Each local graph has at most
+$M$ vertices. The market graph has at most $E_*+N+1$ vertices and
+$E_*(k+1)$ original arcs.
+
+For a subtree containing $b$ proposals, balances arriving with a
+common denominator $2^s$ leave with denominators dividing $2^{s+20b}$.
+In~\eqref{balance} the market factor uses at most $20$ additional bits,
+and the child fraction uses $16$ before entering the child. The sum
+can use the larger denominator. Induction on the subtree and addition
+over consecutive proposals give the bound before mixing.
+Each root mix uses at most $\lceil\log T\rceil+\log E_*$ further bits.
+All balances are positive and their sum is at most one at each market.
+Therefore a common exponent of size
+\[
+               O\bigl(\log E_*+T(20R_*+\log T+\log E_*)\bigr)
+\]
+suffices throughout. Each bit requires at most $E_*$ unit augmentations,
+and the flow on each arc is bounded by the current integer balance
+of its expert. Each shortest path computation takes polynomial work.
+
+The only auxiliary LPs are the boxes~\eqref{box}, at most $N$ per price
+query. To give an explicit integer input for all of them, let $n'=n+1$,
+$b'=10000(n')^2+2$ and form the single table
+\[
+        C'=2^{b'-n}[I_P,\widehat D].
+\]
+It is integral since $b'\ge P_0+n$, and all entries have modulus at most
+$2^{b'}$. Write $w=\xi C'/2^{b'}$. The restriction
+$\|\xi\|_\infty\le2^{100(n')^2}$ preserves every box witness. Indeed
+the identity columns give $\xi=2^n w_P$, so
+$\|\xi\|_\infty\le2^{n+1}$ already. Conversely every such combination
+lies in the required row space. Clearing denominators in~\eqref{box}
+now gives bounded integer systems with $O(n^2)$ bits per coefficient,
+including the lower bound $-2^{b'}\eta_0$. Fixing the preceding branch
+fixes all these strings, so a polynomial-bit feasibility algorithm
+costs $n^{O(1)}$ bit operations independent of the magnitudes of $A,b,c$. The same applies to all discrete control data, including
+the integers in~\eqref{budget} and~\eqref{horizon}. The formulas for
+the depth, bit lengths and powers of two can be implemented by integer
+loops on those data. No such loop scans the representation of an input
+real.
+
+\subsection{Counting factors}\label{sec:factors}
+
+One term means $\log|P/Q'|$ with $P,Q'$ nonzero original minors or
+nonzero short integer constants. We may swap the two to negate a term.
+By~\eqref{minorform}, multiplying an endpoint by four gives at most
+five terms. Multiplying an entry of $\U_t$ by four gives at most
+$5M^t$ terms, and a scale from $\Sc_j$ at most $10M^j$, including
+the initial one. Use the common multiplier $4J$ henceforth.
+The number of terms for a finite quote at level $t$ is at most
+\begin{equation}\label{length}
+        5JM^t+\max_{j\le t}10JB_{t,j}M^j
+                     \le85J(2M)^t .
+\end{equation}
+The level of origin $j$ is essential in this estimate. The width
+$B_{t,j}$ grows just for the $t-j$ levels through which the scale
+has passed. A promotion threshold adds at most $M$ times the
+corresponding scale contribution to the length of a recorded price
+difference. It does not add any terms to the sum retained.
+
+Set $K_*=85MJ(2M)^H$ for a local simple distance. The constant anchor
+one has length $4J$. By Lemma~\ref{single}, after $l$ market levels
+every stored price has length at most
+\[
+                       4J+l(2n+4)K_* .
+\]
+A median selects a stored coordinate, so the same bound with $l=D$
+covers all returns. Each temporary residual comparison uses two
+simple paths and at most one extra arc. Local cycle tests use walks
+of at most $M$ edges. Tests of maximizing options, ties and feedback
+use a constant number of bids and prices.
+
+In the endpoint construction bisections, tests of small entries and
+the final grid search each add a constant number of minor ratios or
+dyadics to a price difference. Each extra unscaled term costs $4J$
+copies. The path comparisons in Section~\ref{sec:short} take $O(nJ)$
+terms after cancellation. For a type $\B$ replacement compare each
+edge separately to find its bounded ceiling and add the resulting
+integers. Even if the candidate chord is extremely small, deciding
+acceptance requires just one further comparison. We conclude that
+every real comparison can be made with at most
+\begin{equation}\label{allterms}
+                     O_u\bigl(n D J (2M)^H\bigr)
+\end{equation}
+terms. Expressions are stored as lists of indices with signs. When
+forming a new price one uses the canceled path representation from
+Lemma~\ref{single}. All these lists have polynomial length.
+
+\subsection{Determinants, degree and bit length}\label{sec:arithmetic}
+
+We describe the arithmetic down to the original entries. For a scalar
+input every minor of order $s$ has total degree at most $s$. In the
+integer-pair model, write a selected entry as $p_{ij}/q_{ij}$ with
+$q_{ij}>0$. Multiply row $i$ by $d_i=\prod_j q_{ij}$. The new integer
+entry $p_{ij}\prod_{l\ne j}q_{il}$ has degree at most $s$ in the pairs.
+The determinant of the new matrix and the denominator $\prod_i d_i$
+both have degree at most $s^2$. Products omit a specified index by
+using prefix and suffix products. No reduction of fractions is required.
+
+Here are details of a division-free determinant computation, in the
+form of the characteristic polynomial recurrence of
+Berkowitz~\cite{Berk}. Write
+\[
+   A'=\begin{pmatrix}\alpha&b'\\c'&D'\end{pmatrix},
+   \qquad P_{A'}(z)=\det(I+zA'),\qquad
+   E(\alpha,b')=\det\begin{pmatrix}\alpha&b'\\zc'&I+zD'\end{pmatrix}.
+\]
+Linearity in the first row gives $P_{A'}=P_{D'}+zE(\alpha,b')$.
+Subtracting $b'$ times the lower block of rows from the first row of
+$E$ gives $E(\alpha,b')=\alpha P_{D'}+zE(-b'c',-b'D')$.
+Thus starting from the empty table $(1)$ we can build coefficient
+tables a row and column at a time. If $p_i=[z^i]P_{D'}$, padding by
+zero, set $(\alpha_0,b_0')=(\alpha,b')$ and
+$(\alpha_{i+1},b'_{i+1})=(-b'_ic',-b'_iD')$. Then
+\[
+             [z^{j+1}]P_{A'}=p_{j+1}+\sum_{i=0}^j\alpha_i p_{j-i}.
+\]
+Each stage takes $O(s^3)$ ring operations, hence $O(s^4)$ overall.
+The coefficient of order $j$ is homogeneous of degree $j$ in the
+matrix entries. The recurrence preserves that bound even in partial
+sums, including singular matrices.
+
+For integer entries of modulus at most $B'\ge1$, each component of
+an updated row after $i$ steps is bounded by $(sB')^i B'$.
+A coefficient $p_j$ is a sum of principal minors, bounded in modulus
+by $\binom{s}{j}j!(B')^j$. These bounds also control partial dot products
+and coefficient convolutions by summing absolute values. Every integer
+therefore has $O(1+s\log(2sB'))$ bits. For rational scalar inputs the
+product of the input denominators is a common denominator for the
+entries. Homogeneity gives its $j$th power as a common denominator at
+degree $j$. Applying the integer bound to the scaled entries bounds
+the reduced rational heights as well.
+
+Fix all previous outcomes. The minors and all discrete constants in
+the next test are now fixed expressions. Separate zero factors by
+minor tests. A sum of signed logarithms becomes a comparison of
+absolute products. In particular for lists of nonzero factors
+$P_i/Q_i$ and $R_i/S_i$, pad the shorter by ones and use the sign of
+\begin{equation}\label{poly}
+               \left(\prod_i P_i S_i\right)^2-
+               \left(\prod_i R_i Q_i\right)^2 .
+\end{equation}
+This polynomial handles equality as well as strict order. A ratio of
+two minors with different denominators in the pair model requires a
+constant number of cleared factors. Hence~\eqref{allterms} is multiplied
+by $O(n)$ in the scalar model and by $O(n^2)$ in the pair model.
+Sign tests on minors themselves and the quotients in
+Proposition~\ref{recover} obey the same bounds. The lengths of products
+add the bit lengths of their factors, so every intermediate rational
+has polynomial height. Rebuilding products from the lists also bounds
+the stored integers in the unreduced implementation.
+
+The factor counts used in~\eqref{poly} are collected in
+Table~\ref{tab:counts}. Let $K=85MJ(2M)^H$ and
+$L_{\rm price}=4J+D(2n+4)K$. Each row counts both sides of one test.
+Repeating a factor increases this count by its multiplicity.
+
+\begin{table}[!ht]
+\centering
+\caption{Number of factors after clearing the common grid denominator.
+Each factor is a ratio of minors or a short rational constant.}
+\label{tab:counts}
+\small
+\begin{tabular}{@{}p{.49\linewidth}ll@{}}
+\toprule
+Comparison & Factor bound & Source \\
+\midrule
+Rank, minor sign or certificate sign & $O(1)$ & Section~\ref{sec:recovery}\\
+Pivot, rounding, grid point or type $\B$ chord & $O(L_{\rm price}+J)$ & Lemma~\ref{endpoint}\\
+Alternating search paths, type $\A$ chords & $O(nJ)$ & Section~\ref{sec:short}\\
+Menu lengths and local graph paths & $O_u(K)$ & \eqref{length}\\
+Strict predecessors & $O_u(L_{\rm price}+K)$ & \eqref{threshold}\\
+Residual paths, utility ties and feedback & $O(L_{\rm price}+nK)$ & Lemma~\ref{single}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{main}]
+Propositions~\ref{recover} and~\ref{vote} give the three exact outputs.
+Section~\ref{sec:cost} bounds the work of each support query by a
+polynomial in $n$ for fixed $u$. This includes the arithmetic on
+lists, their evaluation, and all bit computations. A serial execution
+therefore also uses polynomially many registers.
+
+The minimal odd choice of $D$ implies $G^H\le 2Gn$, including when
+$D=1$. From~\eqref{param},
+\[
+ 2M\le32a\,2^{2a}=128aG^2,\qquad
+ (2M)^H\le (2Gn)^{2+\theta},\qquad
+ \theta=\frac{u+7}{2^u-1}.
+\]
+Combining~\eqref{allterms} and~\eqref{poly} with $J=16(D+1)$ bounds
+the scalar degree by $O_u(n^{4+\theta}\log^2 n)$ and the pair degree
+by $O_u(n^{5+\theta}\log^2 n)$. Choose $u$ so that $\theta<\eps$.
+The remaining power absorbs the logarithms and $n=O(d)$.
+\end{proof}
+
+The two cancellations occur at different stages of the search.
+The ratio of replacement minors eliminates intermediate prices within
+a query. A residual path then carries a single anchor into the next
+level. Between rounds, the strict predecessor update retains just a
+sum of endpoints. Together these facts bound the degree of a test
+independently of how many earlier prices the search has tried.
+
+\clearpage
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{3pt}
+\bibitem{AMO}
+R.~K. Ahuja, T.~L. Magnanti and J.~B. Orlin.
+\emph{Network Flows: Theory, Algorithms, and Applications}.
+Prentice Hall, 1993.
+
+\bibitem{AHK}
+S. Arora, E. Hazan and S. Kale.
+\href{https://theoryofcomputing.org/articles/v008a006/}{The multiplicative
+weights update method: a meta-algorithm and applications}.
+\emph{Theory of Computing} 8 (2012), 121--164.
+
+\bibitem{Berk}
+S.~J. Berkowitz.
+\href{https://doi.org/10.1016/0020-0190(84)90018-8}{On computing the determinant
+in small parallel time using a small number of processors}.
+\emph{Information Processing Letters} 18 (1984), 147--150.
+
+\bibitem{DHNV}
+D. Dadush, S. Huiberts, B. Natura and L.~A. V\'egh.
+\href{https://arxiv.org/abs/1912.06252}{A scaling-invariant algorithm for
+linear programming whose running time depends only on the constraint matrix}.
+\emph{Mathematical Programming} 204 (2024), 135--206.
+
+\bibitem{DVZ}
+D. Dadush, L.~A. V\'egh and G. Zambelli.
+\href{https://arxiv.org/abs/1611.06427}{Rescaling algorithms for linear
+conic feasibility}. arXiv:1611.06427, 2016.
+
+\bibitem{ENV}
+F. Ekbatani, B. Natura and L.~A. V\'egh.
+\href{https://arxiv.org/abs/2108.03616}{Circuit imbalance measures and
+linear programming}. In \emph{Surveys in Combinatorics 2022}, Cambridge
+University Press, 2022, 64--114.
+
+\bibitem{Far}
+J. Farkas. Theorie der einfachen Ungleichungen.
+\emph{Journal f\"ur die reine und angewandte Mathematik} 124 (1902), 1--27.
+
+\bibitem{GT}
+A.~J. Goldman and A.~W. Tucker. Theory of linear programming.
+In \emph{Linear Inequalities and Related Systems}, Annals of Mathematics
+Studies 38, Princeton University Press, 1956, 53--97.
+
+\bibitem{GLS}
+M. Gr\"otschel, L. Lov\'asz and A. Schrijver.
+\emph{Geometric Algorithms and Combinatorial Optimization}.
+Springer, 1988.
+
+\bibitem{HM}
+M. Hajiaghayi and D. Mittal.
+\href{https://hexagonmath.org/2612.00833v2}{Explicit polynomial bounds
+for linear programming and maximum-norm fixed points}.
+Hexagon 2612.00833v2, December 2026.
+
+\bibitem{Kh}
+L.~G. Khachiyan. A polynomial algorithm in linear programming.
+\emph{Doklady Akademii Nauk SSSR} 244 (1979), 1093--1096 (in Russian).
+
+\bibitem{LTF}
+Y. Li, J. Tang and C. Fang.
+\href{https://arxiv.org/abs/2612.15390v1}{Strongly polynomial linear
+programming in $O(nm^2+m^{50})$ operations}. arXiv:2612.15390v1, 2026.
+
+\bibitem{LW}
+N. Littlestone and M.~K. Warmuth.
+\href{https://doi.org/10.1006/inco.1994.1009}{The weighted majority algorithm}.
+\emph{Information and Computation} 108 (1994), 212--261.
+
+\bibitem{OAI}
+OpenAI.
+\href{https://github.com/openai/math/tree/main/preprints/Strongly-polynomial-linear-programming-November-24-2026}{Strongly polynomial linear programming}.
+OpenAI Math Release, November 24, 2026 edition.
+
+\bibitem{Tar}
+\'E. Tardos.
+\href{https://doi.org/10.1287/opre.34.2.250}{A strongly polynomial algorithm to
+solve combinatorial linear programs}.
+\emph{Operations Research} 34 (1986), 250--256.
+
+\bibitem{Tuc}
+A.~W. Tucker. Dual systems of homogeneous linear relations.
+In \emph{Linear Inequalities and Related Systems}, Annals of Mathematics
+Studies 38, Princeton University Press, 1956, 3--18.
+
+\bibitem{VY}
+S.~A. Vavasis and Y. Ye.
+\href{https://doi.org/10.1007/BF02592148}{A primal-dual interior point method
+whose running time depends only on the constraint matrix}.
+\emph{Mathematical Programming} 74 (1996), 79--120.
+\end{thebibliography}
+\end{document}
